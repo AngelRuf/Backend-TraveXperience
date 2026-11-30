@@ -15,7 +15,7 @@ permissions:
 # Monorepo: los pasos "run" se ejecutan dentro de la carpeta del backend.
 defaults:
   run:
-    working-directory: backend
+    working-directory: travexperience-backend
 
 jobs:
   rollback:
