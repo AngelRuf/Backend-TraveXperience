@@ -20,6 +20,7 @@ const DEV_ORIGINS = [
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
+  'https://frontend-trave-xperience-seven.vercel.app'
 ];
 const DEV_LAN_PATTERN = /^http:\/\/(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}):(5173|4173)$/;
 
