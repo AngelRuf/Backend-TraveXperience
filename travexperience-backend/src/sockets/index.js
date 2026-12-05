@@ -23,6 +23,7 @@ const logger = require('../utils/logger');
 
 const registerLocationHandler = require('./handlers/locationHandler');
 const registerItineraryHandler = require('./handlers/itineraryHandler');
+const registerReviewHandler = require('./handlers/reviewHandler');
 const { startWeatherBroadcast } = require('./handlers/weatherHandler');
 
 // Referencia al servidor de sockets, accesible desde fuera (controladores,
@@ -74,6 +75,7 @@ const initSockets = (io) => {
     // Handlers por módulo (cada uno registra sus propios eventos "on")
     registerLocationHandler(io, socket);
     registerItineraryHandler(io, socket);
+    registerReviewHandler(io, socket);
 
     socket.on('disconnect', (reason) => {
       logger.info(`🔌 Socket desconectado: usuario ${socket.user.id} (${reason})`);
@@ -103,4 +105,6 @@ const getIO = () => {
   return ioInstance;
 };
 
-module.exports = { initSockets, getIO };
+const getIOIfInitialized = () => ioInstance;
+
+module.exports = { initSockets, getIO, getIOIfInitialized };

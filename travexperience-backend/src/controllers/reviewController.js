@@ -21,6 +21,8 @@ const ActivityLog = require('../models/mongodb/ActivityLog');
 const User = require('../models/mysql/User');
 const AppError = require('../utils/AppError');
 const ApiResponse = require('../utils/apiResponse');
+const { getIOIfInitialized } = require('../sockets');
+const { publishReviewEvent } = require('../sockets/reviewEvents');
 
 const ENTITY_MODELS = { place: Place, hotel: Hotel };
 
@@ -79,10 +81,12 @@ const recalculateEntityRating = async (entityType, entityId) => {
 
   const { avg = 0, count = 0 } = stats[0] || {};
 
-  await EntityModel.findByIdAndUpdate(entityId, {
+  const rating = {
     ratingAvg: Math.round(avg * 10) / 10,
     ratingCount: count,
-  });
+  };
+  await EntityModel.findByIdAndUpdate(entityId, rating);
+  return rating;
 };
 
 /**
@@ -152,7 +156,7 @@ const createReview = async (req, res, next) => {
       tags,
     });
 
-    await recalculateEntityRating(entityType, entityId);
+    const ratingStats = await recalculateEntityRating(entityType, entityId);
 
     ActivityLog.create({
       userId: req.user.id,
@@ -164,6 +168,13 @@ const createReview = async (req, res, next) => {
     }).catch(() => {});
 
     const [reviewWithAuthor] = await attachReviewAuthors([review.toObject()]);
+
+    publishReviewEvent(getIOIfInitialized(), 'review:created', {
+      entityType,
+      entityId: String(entityId),
+      review: reviewWithAuthor,
+      ...ratingStats,
+    });
 
     return ApiResponse.success(res, 201, 'Reseña publicada.', { review: reviewWithAuthor });
   } catch (error) {
@@ -192,9 +203,16 @@ const updateReview = async (req, res, next) => {
     if (tags !== undefined) review.tags = tags;
 
     await review.save();
-    await recalculateEntityRating(review.entityType, review.entityId);
+    const ratingStats = await recalculateEntityRating(review.entityType, review.entityId);
 
     const [reviewWithAuthor] = await attachReviewAuthors([review.toObject()]);
+
+    publishReviewEvent(getIOIfInitialized(), 'review:updated', {
+      entityType: review.entityType,
+      entityId: String(review.entityId),
+      review: reviewWithAuthor,
+      ...ratingStats,
+    });
 
     return ApiResponse.success(res, 200, 'Reseña actualizada.', { review: reviewWithAuthor });
   } catch (error) {
@@ -216,8 +234,16 @@ const deleteReview = async (req, res, next) => {
     }
 
     const { entityType, entityId } = review;
+    const reviewId = String(review._id);
     await review.deleteOne();
-    await recalculateEntityRating(entityType, entityId);
+    const ratingStats = await recalculateEntityRating(entityType, entityId);
+
+    publishReviewEvent(getIOIfInitialized(), 'review:deleted', {
+      entityType,
+      entityId: String(entityId),
+      reviewId,
+      ...ratingStats,
+    });
 
     return ApiResponse.success(res, 200, 'Reseña eliminada.');
   } catch (error) {

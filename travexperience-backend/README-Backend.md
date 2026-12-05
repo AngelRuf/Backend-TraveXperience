@@ -124,8 +124,17 @@ CRUD completo (`GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`). Si no 
 envía `estimatedBudget`, se intenta estimar automáticamente con el modelo de IA.
 
 ### Módulo 4 — Reseñas (`/api/v1/reviews`)
-`GET /?placeId=`, `POST /`, `PUT /:id`, `DELETE /:id`. Cada cambio recalcula
-`ratingAvg`/`ratingCount` en el `Place` correspondiente (lectura rápida desde el reloj).
+`GET /?entityType=place|hotel&entityId=`, `POST /`, `PUT /:id`, `DELETE /:id`.
+Cada cambio recalcula `ratingAvg`/`ratingCount` en el lugar u hotel correspondiente.
+
+Para recibir cambios sin recargar la página, conectar Socket.IO con el JWT de la
+sesión y emitir `review:subscribe` con `{ entityType, entityId }` al abrir la ficha.
+El servidor emite a esa ficha `review:created`, `review:updated` y
+`review:deleted`; sus payloads incluyen la reseña (excepto al borrar, que incluye
+`reviewId`) y `ratingAvg`/`ratingCount`. Al salir de la ficha, emitir
+`review:unsubscribe` con el mismo payload. La página puede actualizar su lista
+y calificación desde esos eventos, manteniendo el estado de navegación y
+paginación sin recargar.
 
 ### Módulo 5 — Wearable / Smartwatch (`/api/v1/wearable`) — Wear OS (Kotlin)
 | Método | Ruta | Descripción |
