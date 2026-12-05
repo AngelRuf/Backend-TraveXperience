@@ -58,6 +58,20 @@ const weatherDescriptions = {
   95: 'Tormenta eléctrica',
 };
 
+const getFogStatus = (condition) => {
+  if (!condition) return undefined;
+
+  const description = condition.description;
+  const hasCode = Number.isFinite(condition.id);
+  const hasDescription = typeof description === 'string' && description.trim().length > 0;
+  if (!hasCode && !hasDescription) return undefined;
+
+  return (
+    (hasCode && [701, 741].includes(condition.id)) ||
+    (hasDescription && /\b(fog|mist|niebla|neblina|bruma)\b/i.test(description))
+  );
+};
+
 /**
  * Transforma la respuesta cruda de OpenWeatherMap al payload mínimo que
  * necesita la UI.
@@ -68,14 +82,20 @@ const mapForecastToPayload = (raw) => {
     throw new Error('La respuesta de OpenWeatherMap no contiene pronóstico.');
   }
 
+  const condition = current.weather && current.weather[0];
+  const humidity = current.main && current.main.humidity;
+  const fog = getFogStatus(condition);
+
   return {
     location: raw.city ? raw.city.name : null,
     temperature: current.main ? current.main.temp : null,
     feelsLike: current.main ? current.main.feels_like : null,
-    description: current.weather && current.weather[0] ? current.weather[0].description : null,
-    icon: current.weather && current.weather[0] ? current.weather[0].icon : null,
+    description: condition ? condition.description : null,
+    icon: condition ? condition.icon : null,
     rainProbability: current.pop !== undefined ? Math.round(current.pop * 100) : null,
     observedAt: current.dt ? new Date(current.dt * 1000).toISOString() : null,
+    ...(Number.isFinite(humidity) && humidity >= 0 && humidity <= 100 ? { humidity } : {}),
+    ...(fog !== undefined ? { fog } : {}),
   };
 };
 
